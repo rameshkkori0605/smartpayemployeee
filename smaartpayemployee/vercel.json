@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/login",     "destination": "/login.html"   },
+    { "source": "/dashboard", "destination": "/index.html"   },
+    { "source": "/payslip",   "destination": "/payslip.html" },
+    { "source": "/(.*)",      "destination": "/login.html"   }
+  ]
+}

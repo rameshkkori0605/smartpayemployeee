@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Payslip - PayMaster Systems</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        body {
+            background-color: #f1f5f9;
+            padding: 30px 15px;
+        }
+        .payslip-container {
+            max-width: 820px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            border: 1px solid #e2e8f0;
+        }
+        .company-header {
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+        .payslip-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .section-header {
+            background: #f8fafc;
+            border-left: 4px solid #2563eb;
+            font-weight: 700;
+            padding: 6px 12px;
+            font-size: 0.9rem;
+            color: #1e293b;
+            margin-bottom: 12px;
+        }
+        .net-pay-box {
+            background: #eff6ff;
+            border: 2px dashed #3b82f6;
+            border-radius: 10px;
+            padding: 15px 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container text-center mb-3 no-print">
+    <div class="d-flex justify-content-center gap-2">
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <i class="fa-solid fa-print me-1" aria-hidden="true"></i> Print Payslip
+        </button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.close(); if(history.length > 1) history.back(); else window.location.href='/index.html';">
+            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Return to Dashboard
+        </button>
+        <button type="button" class="btn btn-outline-danger" id="payslipLogoutBtn" aria-label="Logout">
+            <i class="fa-solid fa-arrow-right-from-bracket me-1" aria-hidden="true"></i> Logout
+        </button>
+    </div>
+</div>
+
+<div class="payslip-container" id="printablePayslip">
+    <!-- Header -->
+    <div class="company-header d-flex justify-content-between align-items-center">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary fs-5 p-2 rounded-3"><i class="fa-solid fa-calculator"></i></span>
+                <h3 class="fw-bold mb-0 text-primary">TECHCORP ENTERPRISES LTD.</h3>
+            </div>
+            <p class="text-muted small mb-0">Global Technology Park, Sector 4, Silicon Valley</p>
+            <p class="text-muted small mb-0">Email: accounts@techcorp.com | Contact: +1 (800) 555-PAY</p>
+        </div>
+        <div class="text-end">
+            <div class="payslip-title text-primary">PAYSLIP</div>
+            <div class="fw-bold text-dark fs-5" id="payslipPeriod">Month Year</div>
+            <small class="text-muted">Generated: <span id="generationDate">--</span></small>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingIndicator" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted">Retrieving verified payroll record...</p>
+    </div>
+
+    <div id="payslipContent" class="d-none">
+        <!-- Employee & Attendance Info -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="section-header">EMPLOYEE SUMMARY</div>
+                <table class="table table-sm table-borderless small mb-0">
+                    <tr><td class="text-muted" style="width: 40%;">Employee ID:</td><td class="fw-bold" id="slipEmpId">--</td></tr>
+                    <tr><td class="text-muted">Full Name:</td><td class="fw-bold" id="slipFullName">--</td></tr>
+                    <tr><td class="text-muted">Department:</td><td id="slipDept">--</td></tr>
+                    <tr><td class="text-muted">Designation:</td><td id="slipDesignation">--</td></tr>
+                    <tr><td class="text-muted">Email:</td><td id="slipEmail">--</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <div class="section-header">BANK & ATTENDANCE SUMMARY</div>
+                <table class="table table-sm table-borderless small mb-0">
+                    <tr><td class="text-muted" style="width: 45%;">Bank Account:</td><td class="fw-bold" id="slipBankAccount">--</td></tr>
+                    <tr><td class="text-muted">IFSC / Routing:</td><td id="slipIfsc">--</td></tr>
+                    <tr><td class="text-muted">PAN / Tax ID:</td><td id="slipPan">--</td></tr>
+                    <tr><td class="text-muted">Working / Present:</td><td id="slipDays">-- / -- days</td></tr>
+                    <tr><td class="text-muted">Unpaid Leaves / OT:</td><td id="slipLeavesOt">-- LOP / -- hrs</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Earnings & Deductions Tables -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="section-header">EARNINGS (₹ / $)</div>
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light"><tr><th>Component</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td>Basic Salary</td><td class="text-end" id="slipBasic">0.00</td></tr>
+                        <tr><td>House Rent Allowance (HRA)</td><td class="text-end" id="slipHra">0.00</td></tr>
+                        <tr><td>Special Allowances</td><td class="text-end" id="slipAllowances">0.00</td></tr>
+                        <tr><td>Overtime Pay</td><td class="text-end" id="slipOtPay">0.00</td></tr>
+                        <tr class="table-light fw-bold">
+                            <td>TOTAL GROSS EARNINGS</td>
+                            <td class="text-end text-success" id="slipGross">0.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="col-md-6">
+                <div class="section-header">STATUTORY DEDUCTIONS (₹ / $)</div>
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light"><tr><th>Component</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td>Loss of Pay (LOP)</td><td class="text-end" id="slipLop">0.00</td></tr>
+                        <tr><td>Provident Fund (PF - 12%)</td><td class="text-end" id="slipPf">0.00</td></tr>
+                        <tr><td>Professional Tax (PT)</td><td class="text-end" id="slipPt">0.00</td></tr>
+                        <tr><td>Tax Deducted at Source (TDS)</td><td class="text-end" id="slipTds">0.00</td></tr>
+                        <tr class="table-light fw-bold">
+                            <td>TOTAL DEDUCTIONS</td>
+                            <td class="text-end text-danger" id="slipTotalDeductions">0.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Net Payable Amount -->
+        <div class="net-pay-box mb-4 d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-uppercase text-muted fw-bold d-block">Net Disbursed In-Hand Salary</small>
+                <div class="fw-bold text-muted small" id="slipWords">Amount in words...</div>
+            </div>
+            <div class="text-end">
+                <div class="fs-2 fw-bolder text-primary" id="slipNet">0.00</div>
+                <small class="text-success"><i class="fa-solid fa-circle-check"></i> Disbursed Successfully</small>
+            </div>
+        </div>
+
+        <!-- Signatures Footer -->
+        <div class="row pt-4 mt-5 text-center text-muted small" style="border-top: 1px dashed #cbd5e1;">
+            <div class="col-6">
+                <div class="mb-4">__________________________</div>
+                <div class="fw-bold">Employee Signature</div>
+            </div>
+            <div class="col-6">
+                <div class="mb-4">__________________________</div>
+                <div class="fw-bold">Authorized Payroll Director</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const monthNames = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function formatCurrency(val) {
+    return Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function convertNumberToWords(amount) {
+    var words = [];
+    words[0] = '';
+    words[1] = 'One'; words[2] = 'Two'; words[3] = 'Three'; words[4] = 'Four'; words[5] = 'Five';
+    words[6] = 'Six'; words[7] = 'Seven'; words[8] = 'Eight'; words[9] = 'Nine'; words[10] = 'Ten';
+    words[11] = 'Eleven'; words[12] = 'Twelve'; words[13] = 'Thirteen'; words[14] = 'Fourteen'; words[15] = 'Fifteen';
+    words[16] = 'Sixteen'; words[17] = 'Seventeen'; words[18] = 'Eighteen'; words[19] = 'Nineteen';
+    words[20] = 'Twenty'; words[30] = 'Thirty'; words[40] = 'Forty'; words[50] = 'Fifty';
+    words[60] = 'Sixty'; words[70] = 'Seventy'; words[80] = 'Eighty'; words[9] = 'Ninety';
+
+    amount = Math.round(Number(amount));
+    if (amount === 0) return 'Zero Rupees Only';
+
+    function numToWords(n) {
+        let str = '';
+        if (n > 99) {
+            str += words[Math.floor(n / 100)] + ' Hundred ';
+            n = n % 100;
+        }
+        if (n > 20) {
+            str += words[Math.floor(n / 10) * 10] + ' ' + words[n % 10];
+        } else if (n > 0) {
+            str += words[n];
+        }
+        return str.trim();
+    }
+
+    let out = '';
+    if (amount >= 10000000) {
+        out += numToWords(Math.floor(amount / 10000000)) + ' Crore ';
+        amount %= 10000000;
+    }
+    if (amount >= 100000) {
+        out += numToWords(Math.floor(amount / 100000)) + ' Lakh ';
+        amount %= 100000;
+    }
+    if (amount >= 1000) {
+        out += numToWords(Math.floor(amount / 1000)) + ' Thousand ';
+        amount %= 1000;
+    }
+    if (amount > 0) {
+        out += numToWords(amount);
+    }
+    return out.trim() + ' Rupees Only';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const logoutBtn = document.getElementById('payslipLogoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+            localStorage.removeItem('payroll_user');
+            window.location.href = '/login.html?loggedOut=true';
+        });
+    }
+
+    try {
+        let isAuthenticated = false;
+        try {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 1500);
+            const meRes = await fetch('/api/me', { credentials: 'same-origin', signal: ctrl.signal });
+            clearTimeout(tid);
+            if (meRes.status === 404 || meRes.status === 405) {
+                // Static/Vercel mode: check localStorage
+                const localUser = JSON.parse(localStorage.getItem('payroll_user') || 'null');
+                isAuthenticated = !!(localUser && localUser.email);
+            } else if (meRes.ok) {
+                isAuthenticated = true;
+            } else {
+                isAuthenticated = false;
+            }
+        } catch (e) {
+            // Network error or timeout: allow if localStorage has user (Vercel static mode)
+            const localUser = JSON.parse(localStorage.getItem('payroll_user') || 'null');
+            isAuthenticated = !!(localUser && localUser.email);
+        }
+
+        if (!isAuthenticated) {
+            localStorage.removeItem('payroll_user');
+            window.location.href = '/login.html';
+            return;
+        }
+
+    } catch (e) {
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const empId = params.get('emp') || params.get('employeeId');
+    const month = parseInt(params.get('month'));
+    const year = parseInt(params.get('year'));
+
+    if (!empId || !month || !year) {
+        document.getElementById('loadingIndicator').innerHTML = `
+            <div class="alert alert-danger" role="alert">Invalid payslip parameters. Please specify employeeId, month, and year.</div>
+        `;
+        return;
+    }
+
+    try {
+        let payroll = null;
+        let employee = null;
+        let attendance = null;
+
+        // Try Java API first, fall back to localStorage (Vercel static mode)
+        let apiAvailable = false;
+        try {
+            const ctrl = new AbortController();
+            const tid = setTimeout(() => ctrl.abort(), 1500);
+            const testRes = await fetch(`/api/employees/${empId}`, { credentials: 'same-origin', signal: ctrl.signal });
+            clearTimeout(tid);
+            apiAvailable = testRes.ok;
+            if (testRes.ok) {
+                employee = await testRes.json();
+            } else if (testRes.status === 401) {
+                localStorage.removeItem('payroll_user');
+                window.location.href = '/login.html?expired=true';
+                return;
+            }
+        } catch (e) { apiAvailable = false; }
+
+        if (apiAvailable) {
+            const [payRes, attRes] = await Promise.all([
+                fetch(`/api/payroll/employee/${empId}/month/${month}/year/${year}`, { credentials: 'same-origin' }),
+                fetch(`/api/attendance/employee/${empId}/month/${month}/year/${year}`, { credentials: 'same-origin' }).catch(() => null)
+            ]);
+            if (payRes.ok) payroll = await payRes.json();
+            if (attRes && attRes.ok) attendance = await attRes.json();
+        }
+
+        if (!payroll || !employee) {
+            // Fallback from localStorage
+            const localPayrolls = JSON.parse(localStorage.getItem('payroll_records') || '[]');
+            const localEmployees = JSON.parse(localStorage.getItem('payroll_employees') || '[]');
+            payroll = localPayrolls.find(p => p.employeeId == empId && p.month == month && p.year == year);
+            employee = localEmployees.find(e => e.id == empId || e.employeeId == empId);
+            if (!payroll || !employee) {
+                throw new Error('Could not find complete payroll records for this period.');
+            }
+        }
+
+        document.getElementById('payslipPeriod').textContent = `${monthNames[month]} ${year}`;
+        document.getElementById('generationDate').textContent = new Date().toLocaleDateString('en-GB');
+
+        // Populate employee
+        document.getElementById('slipEmpId').textContent = employee.employeeId;
+        document.getElementById('slipFullName').textContent = employee.fullName;
+        document.getElementById('slipDept').textContent = employee.department || 'N/A';
+        document.getElementById('slipDesignation').textContent = employee.designation || 'N/A';
+        document.getElementById('slipEmail').textContent = employee.email;
+        document.getElementById('slipBankAccount').textContent = employee.bankAccount || 'N/A';
+        document.getElementById('slipIfsc').textContent = employee.ifscCode || 'N/A';
+        document.getElementById('slipPan').textContent = employee.pan || 'N/A';
+
+        // Attendance
+        if (attendance) {
+            document.getElementById('slipDays').textContent = `${attendance.totalWorkingDays} / ${attendance.daysPresent} days`;
+            document.getElementById('slipLeavesOt').textContent = `${attendance.unpaidLeaves} LOP / ${attendance.overtimeHours || 0} hrs`;
+        } else {
+            document.getElementById('slipDays').textContent = `30 / 30 days`;
+            document.getElementById('slipLeavesOt').textContent = `0 LOP / 0 hrs`;
+        }
+
+        // Earnings
+        document.getElementById('slipBasic').textContent = formatCurrency(employee.basicSalary);
+        document.getElementById('slipHra').textContent = formatCurrency(employee.hra);
+        document.getElementById('slipAllowances').textContent = formatCurrency(employee.specialAllowances);
+        
+        const basic = Number(employee.basicSalary || 0);
+        const hra = Number(employee.hra || 0);
+        const allowances = Number(employee.specialAllowances || 0);
+        const gross = Number(payroll.grossSalary || 0);
+        const otPay = Math.max(0, gross - (basic + hra + allowances));
+        document.getElementById('slipOtPay').textContent = formatCurrency(otPay);
+        document.getElementById('slipGross').textContent = formatCurrency(gross);
+
+        // Deductions
+        document.getElementById('slipLop').textContent = formatCurrency(payroll.lopDeduction);
+        document.getElementById('slipPf').textContent = formatCurrency(payroll.pf);
+        document.getElementById('slipPt').textContent = formatCurrency(payroll.pt);
+        document.getElementById('slipTds').textContent = formatCurrency(payroll.tds);
+        document.getElementById('slipTotalDeductions').textContent = formatCurrency(payroll.totalDeductions);
+
+        // Net
+        const net = Number(payroll.netSalary || 0);
+        document.getElementById('slipNet').textContent = '₹ ' + formatCurrency(net);
+        document.getElementById('slipWords').textContent = payroll.netSalaryWords || convertNumberToWords(net);
+
+        document.getElementById('loadingIndicator').classList.add('d-none');
+        document.getElementById('payslipContent').classList.remove('d-none');
+    } catch(err) {
+        document.getElementById('loadingIndicator').innerHTML = `
+            <div class="alert alert-danger">${err.message}</div>
+        `;
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Employee Payroll Management System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            max-width: 440px;
+            width: 100%;
+            padding: 2.5rem;
+        }
+        .logo-box {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            background: #2563eb;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin: 0 auto 1.25rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="text-center">
+        <div class="logo-box">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+        </div>
+        <h4 class="fw-bold mb-1">Payroll Portal</h4>
+        <p class="text-muted small mb-4">Employee Payroll Management System</p>
+    </div>
+
+    <div id="alertBox" class="alert d-none py-2 px-3 small mb-3" role="alert" aria-live="polite"></div>
+
+    <form id="loginForm" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="email">Admin Email</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light" aria-hidden="true"><i class="fa-regular fa-envelope text-muted"></i></span>
+                <input type="email" class="form-control" id="email" name="username" value="admin@payroll.com" required autocomplete="username" placeholder="admin@payroll.com">
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light" aria-hidden="true"><i class="fa-solid fa-lock text-muted"></i></span>
+                <input type="password" class="form-control" id="password" name="password" value="admin123" required autocomplete="current-password" placeholder="••••••••">
+                <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="Show password" title="Show password">
+                    <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn btn-primary w-100 py-2 fw-semibold mb-3">
+            <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i> Sign In
+        </button>
+
+        <div class="p-3 bg-light rounded-3 text-center small border">
+            <span class="text-muted d-block mb-1">Default Seeded Credentials:</span>
+            <code>admin@payroll.com</code> / <code>admin123</code>
+        </div>
+    </form>
+</div>
+
+<script>
+function showLoginAlert(message, type) {
+    const alertBox = document.getElementById('alertBox');
+    alertBox.className = `alert alert-${type} py-2 px-3 small mb-3`;
+    alertBox.textContent = message;
+}
+
+document.getElementById('togglePasswordBtn').addEventListener('click', function() {
+    const pwdInput = document.getElementById('password');
+    const isHidden = pwdInput.type === 'password';
+    pwdInput.type = isHidden ? 'text' : 'password';
+    this.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    this.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+    this.innerHTML = isHidden
+        ? '<i class="fa-regular fa-eye-slash" aria-hidden="true"></i>'
+        : '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('loggedOut') === 'true') {
+        showLoginAlert('You have been logged out safely.', 'success');
+    } else if (params.get('expired') === 'true') {
+        showLoginAlert('Your session expired or requires sign-in. Please log in.', 'warning');
+    }
+
+    try {
+        const res = await fetch('/api/me', { credentials: 'same-origin' });
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.authenticated) {
+                localStorage.setItem('payroll_user', JSON.stringify(data));
+                window.location.href = '/index.html';
+            }
+        } else if (res.status === 404) {
+            // Standalone static mode (e.g., Vercel)
+            const localUser = JSON.parse(localStorage.getItem('payroll_user') || 'null');
+            if (localUser && localUser.email) {
+                window.location.href = '/index.html';
+            }
+        }
+    } catch (e) {}
+});
+
+async function sha256Hex(text) {
+    const data = new TextEncoder().encode(text);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const alertBox = document.getElementById('alertBox');
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!email || !password) {
+        showLoginAlert('Please enter both email and password.', 'danger');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Authenticating...';
+    alertBox.className = 'alert d-none';
+
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password })
+        });
+        if (response.status === 404 || response.status === 405) {
+            // Standalone static hosting (e.g., Vercel) where Java /api/login is absent
+            const digest = await sha256Hex(password);
+            const expectedAdminDigest = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9';
+            if (email.toLowerCase() === 'admin@payroll.com' && digest === expectedAdminDigest) {
+                localStorage.setItem('payroll_user', JSON.stringify({ email: 'admin@payroll.com', role: 'ROLE_ADMIN', mode: 'standalone' }));
+                window.location.href = '/index.html';
+                return;
+            }
+            showLoginAlert('Invalid email or password.', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i> Sign In';
+            return;
+        }
+        const resData = await response.json();
+        if (response.ok && resData.success) {
+            localStorage.setItem('payroll_user', JSON.stringify(resData.data));
+            window.location.href = '/index.html';
+        } else {
+            showLoginAlert(resData.message || 'Invalid email or password.', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i> Sign In';
+        }
+    } catch (err) {
+        showLoginAlert('Unable to reach authentication server. Please ensure the server is running.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i> Sign In';
+    }
+});
+</script>
+
+</body>
+</html>
